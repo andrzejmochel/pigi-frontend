@@ -8,10 +8,12 @@ import {
   useLoaderData,
   useNavigation,
   useRouteError,
+  useSearchParams,
 } from 'react-router';
 import parse from 'html-react-parser';
 import Page from './Page.jsx';
 import { ApiError, getOrder, registerOrder } from './api.js';
+import { resolveTheme } from './themes.jsx';
 
 export async function orderRegisterLoader({ params }) {
   let order;
@@ -52,6 +54,7 @@ export async function orderRegisterAction({ request, params }) {
   const form = await request.formData();
   const name = form.get('name');
   const email = form.get('email');
+  const theme = resolveTheme(form.get('theme'));
   try {
     const registration = await registerOrder({
       id: crypto.randomUUID(),
@@ -62,7 +65,7 @@ export async function orderRegisterAction({ request, params }) {
     if (registration?.id == null) {
       return data({ error: registrationErrorText(), values: { name, email } }, { status: 502 });
     }
-    return redirect('/order-register-success/' + registration.id);
+    return redirect('/order-register-success/' + registration.id + '?theme=' + theme);
   } catch (e) {
     if (e instanceof ApiError) {
       // status >= 400 – react-router nie odświeża loadera po takiej akcji
@@ -76,49 +79,50 @@ export async function orderRegisterAction({ request, params }) {
 }
 
 export default function OrderRegister() {
-  const { name, description } = useLoaderData();
+  const { name, description, theme: orderTheme } = useLoaderData();
   const actionData = useActionData();
   const submitting = useNavigation().state === 'submitting';
+  const [searchParams] = useSearchParams();
+  const preview = import.meta.env.DEV ? searchParams.get('theme') : null;
+  const theme = preview !== null && resolveTheme(preview) === preview ? preview : resolveTheme(orderTheme);
   return (
-    <Page title={name}>
-      <div>
-        <Form method="post">
-          <h3>Zarejestruj się do zamówienia '{name}'</h3>
-          {typeof description === 'string' && description !== '' && <div>{parse(description)}</div>}
-          <p>Poniższe dane będą przechowywane tylko w ramach zamówienia.</p>
-          {actionData?.error && (
-            <div className="alert alert-danger" role="alert">
-              {actionData.error}
-            </div>
-          )}
-          <div className="form-group">
-            <label htmlFor="name">Nazwa</label>
-            <input
-              id="name"
-              name="name"
-              type="text"
-              className="form-control"
-              placeholder="Wprowadź nazwę zamawiającego"
-              defaultValue={actionData?.values?.name ?? ''}
-            />
+    <Page theme={theme} title={name} step={1}>
+      <Form method="post">
+        <input type="hidden" name="theme" value={theme} />
+        {typeof description === 'string' && description !== '' && (
+          <div className="order-description">{parse(description)}</div>
+        )}
+        {actionData?.error && (
+          <div className="alert" role="alert">
+            {actionData.error}
           </div>
-          <div className="form-group required">
-            <label className="control-label" htmlFor="email">Email</label>
-            <input
-              id="email"
-              name="email"
-              required
-              type="email"
-              className="form-control"
-              placeholder="Wprowadź email kontaktowy"
-              defaultValue={actionData?.values?.email ?? ''}
-            />
-          </div>
-          <button type="submit" className="btn btn-dark btn-lg btn-block" disabled={submitting}>
-            {submitting ? 'Rejestruję…' : 'Zarejestruj'}
-          </button>
-        </Form>
-      </div>
+        )}
+        <div className="field">
+          <label htmlFor="name">Nazwa (opcjonalnie)</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            placeholder="np. Jan Kowalski"
+            defaultValue={actionData?.values?.name ?? ''}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="email">E-mail</label>
+          <input
+            id="email"
+            name="email"
+            required
+            type="email"
+            placeholder="adres do kontaktu"
+            defaultValue={actionData?.values?.email ?? ''}
+          />
+        </div>
+        <button type="submit" className="btn-pigi" disabled={submitting}>
+          {submitting ? 'Rejestruję…' : 'Zarejestruj się'}
+        </button>
+        <p className="page-footer">Dane przechowujemy tylko na potrzeby tego zamówienia.</p>
+      </Form>
     </Page>
   );
 }
@@ -131,7 +135,7 @@ export function OrderRegisterError() {
       : 'Nie udało się pobrać zamówienia. Sprawdź połączenie i odśwież stronę.';
   return (
     <Page title="Rejestracja do zamówienia">
-      <div className="alert alert-danger" role="alert">
+      <div className="alert" role="alert">
         {text}
       </div>
     </Page>

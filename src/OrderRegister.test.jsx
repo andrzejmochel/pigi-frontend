@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { routes } from './routes.jsx';
@@ -16,18 +16,21 @@ function mockFetch({ order = () => Response.json(ORDER), registration = () => Re
 }
 
 function renderAt(path) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
 }
 
 async function fillAndSubmit(user) {
-  await screen.findByRole('button', { name: 'Zarejestruj' });
-  await user.type(screen.getByLabelText('Nazwa'), 'Jan');
-  await user.type(screen.getByLabelText('Email'), 'jan@example.com');
-  await user.click(screen.getByRole('button', { name: 'Zarejestruj' }));
+  await screen.findByRole('button', { name: 'Zarejestruj się' });
+  await user.type(screen.getByLabelText('Nazwa (opcjonalnie)'), 'Jan');
+  await user.type(screen.getByLabelText('E-mail'), 'jan@example.com');
+  await user.click(screen.getByRole('button', { name: 'Zarejestruj się' }));
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -35,14 +38,14 @@ describe('ekran rejestracji', () => {
   it('pokazuje nazwę i opis zamówienia', async () => {
     mockFetch();
     renderAt('/order-register/o1');
-    expect(await screen.findByText("Zarejestruj się do zamówienia 'Paczka'")).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paczka' })).toBeInTheDocument();
     expect(screen.getByText('Opis', { selector: 'b' })).toBeInTheDocument();
   });
 
   it('brak opisu nie psuje strony', async () => {
     mockFetch({ order: () => Response.json({ ...ORDER, description: null }) });
     renderAt('/order-register/o1');
-    expect(await screen.findByText("Zarejestruj się do zamówienia 'Paczka'")).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paczka' })).toBeInTheDocument();
   });
 
   describe('błędy pobrania', () => {
@@ -56,14 +59,14 @@ describe('ekran rejestracji', () => {
       mockFetch({ order: () => Response.json({ id: null, name: null, description: null }) });
       renderAt('/order-register/o1');
       expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Zarejestruj' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Zarejestruj się' })).not.toBeInTheDocument();
     });
 
     it('niepoprawne id (400)', async () => {
       mockFetch({ order: () => new Response('', { status: 400 }) });
       renderAt('/order-register/xyz');
       expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Zarejestruj' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Zarejestruj się' })).not.toBeInTheDocument();
     });
 
     it('błąd sieci przy pobraniu', async () => {
@@ -77,10 +80,10 @@ describe('ekran rejestracji', () => {
 
   it('rejestracja przechodzi na stronę sukcesu', async () => {
     const fetchMock = mockFetch();
-    renderAt('/order-register/o1');
+    const router = renderAt('/order-register/o1');
     await fillAndSubmit(userEvent.setup());
-    expect(await screen.findByText('Rejestracja do zamówienia zakończyła się powodzeniem')).toBeInTheDocument();
-    expect(screen.getByText('r1', { selector: 'b' })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/order-register-success/r1'));
+    expect(router.state.location.search).toBe('?theme=default');
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
     const body = JSON.parse(post[1].body);
     expect(body).toMatchObject({ orderId: 'o1', name: 'Jan', email: 'jan@example.com' });
@@ -100,8 +103,8 @@ describe('ekran rejestracji', () => {
     await fillAndSubmit(userEvent.setup());
     expect(await screen.findByText('Wprowadzono niepoprawne dane')).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method !== 'POST')).toHaveLength(1);
-    expect(screen.getByLabelText('Nazwa')).toHaveValue('Jan');
-    expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
+    expect(screen.getByLabelText('Nazwa (opcjonalnie)')).toHaveValue('Jan');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('jan@example.com');
   });
 
   it('rejestracja 404 → zamówienie już nie istnieje', async () => {
@@ -109,8 +112,8 @@ describe('ekran rejestracji', () => {
     renderAt('/order-register/o1');
     await fillAndSubmit(userEvent.setup());
     expect(await screen.findByText('Wskazane zamówienie już nie istnieje')).toBeInTheDocument();
-    expect(screen.getByLabelText('Nazwa')).toHaveValue('Jan');
-    expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
+    expect(screen.getByLabelText('Nazwa (opcjonalnie)')).toHaveValue('Jan');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('jan@example.com');
   });
 
   it('rejestracja: odpowiedź bez id → błąd zapisu', async () => {
@@ -118,7 +121,7 @@ describe('ekran rejestracji', () => {
     renderAt('/order-register/o1');
     await fillAndSubmit(userEvent.setup());
     expect(await screen.findByText('Błąd zapisu, spróbuj ponownie')).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
+    expect(screen.getByLabelText('E-mail')).toHaveValue('jan@example.com');
   });
 
   it('rejestracja: błąd sieci', async () => {
@@ -134,5 +137,50 @@ describe('ekran rejestracji', () => {
     await fillAndSubmit(userEvent.setup());
     const button = await screen.findByRole('button', { name: 'Rejestruję…' });
     expect(button).toBeDisabled();
+  });
+
+  describe('motyw', () => {
+    const themeOf = () => document.querySelector('.page').getAttribute('data-theme');
+
+    it('motyw z zamówienia', async () => {
+      mockFetch({ order: () => Response.json({ id: 'o1', name: 'Paczka', description: '', theme: 'christmas' }) });
+      renderAt('/order-register/o1');
+      await screen.findByRole('heading', { level: 1, name: 'Paczka' });
+      expect(themeOf()).toBe('christmas');
+    });
+
+    it('nieznany motyw → default', async () => {
+      mockFetch({ order: () => Response.json({ id: 'o1', name: 'Paczka', description: '', theme: 'Christmas' }) });
+      renderAt('/order-register/o1');
+      await screen.findByRole('heading', { level: 1, name: 'Paczka' });
+      expect(themeOf()).toBe('default');
+    });
+
+    it('podgląd ?theme= w dev', async () => {
+      mockFetch();
+      renderAt('/order-register/o1?theme=easter');
+      await screen.findByRole('heading', { level: 1, name: 'Paczka' });
+      expect(themeOf()).toBe('easter');
+    });
+
+    it('podgląd ?theme= ignorowany poza dev', async () => {
+      vi.stubEnv('DEV', false);
+      mockFetch();
+      renderAt('/order-register/o1?theme=easter');
+      await screen.findByRole('heading', { level: 1, name: 'Paczka' });
+      expect(themeOf()).toBe('default');
+    });
+
+    it('sukces przekazuje motyw', async () => {
+      const fetchMock = mockFetch({
+        order: () => Response.json({ ...ORDER, theme: 'easter' }),
+      });
+      const router = renderAt('/order-register/o1');
+      await fillAndSubmit(userEvent.setup());
+      await waitFor(() => expect(router.state.location.pathname).toBe('/order-register-success/r1'));
+      expect(router.state.location.search).toBe('?theme=easter');
+      const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+      expect(JSON.parse(post[1].body)).not.toHaveProperty('theme');
+    });
   });
 });
