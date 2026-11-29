@@ -2,69 +2,36 @@
   "name": "pigi-frontend",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": "22.x"
-  },
-  "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^6.5.1",
-    "@fortawesome/free-regular-svg-icons": "^6.5.1",
-    "@fortawesome/free-solid-svg-icons": "^6.5.1",
-    "@fortawesome/react-fontawesome": "0.2.2",
-    "@redux-saga/core": "^1.1.3",
-    "@reduxjs/toolkit": "^1.4.0",
-    "@testing-library/jest-dom": "^4.2.4",
-    "@testing-library/react": "^9.5.0",
-    "@testing-library/user-event": "^7.2.1",
-    "axios": "^1.6.7",
-    "bootstrap": "5.3.3",
-    "connected-react-router": "^6.8.0",
-    "create-react-app": "^4.0.0",
-    "express": "^4.21.1",
-    "history": "^4.10.1",
-    "html-react-parser": "^5.1.18",
-    "immer": "^9.0.21",
-    "jquery": "^3.5.1",
-    "jwt-decode": "^3.1.2",
-    "lodash": "^4.17.20",
-    "react": "^17.0.1",
-    "react-dom": "^17.0.1",
-    "react-redux": "^7.2.2",
-    "react-router-dom": "^5.2.0",
-    "react-scripts": "^5.0.1",
-    "react-uuid": "^1.0.2",
-    "redux": "^4.0.5",
-    "redux-devtools-extension": "^2.13.8",
-    "redux-saga": "^1.1.3",
-    "reselect": "^4.0.0",
-    "uuid": "^8.3.1"
+    "node": "24.x"
   },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
     "start": "node server.js",
-    "start-old": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "mock-server": "node ./mock-server/server.js"
+    "test": "vitest run",
+    "lint": "eslint ."
   },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "express": "^5.3.0",
+    "html-react-parser": "^6.1.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
-    "json-server": "^0.16.2",
-    "json-server-auth": "^2.0.2",
-    "prop-types": "^15.7.2",
-    "typescript": "^4.9.5"
+    "@eslint/js": "^10.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

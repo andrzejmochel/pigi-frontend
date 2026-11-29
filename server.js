@@ -1,5 +1,7 @@
-const express = require("express");
-const path = require("path");
+import express from "express";
+import path from "node:path";
+
+const __dirname = import.meta.dirname;
 
 const app = express();
 
@@ -7,7 +9,7 @@ const app = express();
 app.use(express.static(path.join(__dirname, "build")));
 
 // Przekierowanie wszystkich tras do index.html
-app.get("*", (req, res) => {
+app.use((req, res) => {
     res.sendFile(path.join(__dirname, "build", "index.html"));
 });
 
