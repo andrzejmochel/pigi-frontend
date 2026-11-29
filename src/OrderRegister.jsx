@@ -86,7 +86,7 @@ export default function OrderRegister() {
   const preview = import.meta.env.DEV ? searchParams.get('theme') : null;
   const theme = preview !== null && resolveTheme(preview) === preview ? preview : resolveTheme(orderTheme);
   return (
-    <Page theme={theme} title={name} step={1}>
+    <Page theme={theme} title={name || 'Rejestracja do zamówienia'} step={1}>
       <Form method="post">
         <input type="hidden" name="theme" value={theme} />
         {typeof description === 'string' && description !== '' && (

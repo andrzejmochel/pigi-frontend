@@ -42,6 +42,14 @@ describe('ekran rejestracji', () => {
     expect(screen.getByText('Opis', { selector: 'b' })).toBeInTheDocument();
   });
 
+  it('brak nazwy zamówienia → tytuł domyślny', async () => {
+    mockFetch({ order: () => Response.json({ id: 'o1', name: null, description: '' }) });
+    renderAt('/order-register/o1');
+    // fallback ładowania ma ten sam tytuł, więc najpierw czekamy na formularz
+    await screen.findByRole('button', { name: 'Zarejestruj się' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Rejestracja do zamówienia' })).toBeInTheDocument();
+  });
+
   it('brak opisu nie psuje strony', async () => {
     mockFetch({ order: () => Response.json({ ...ORDER, description: null }) });
     renderAt('/order-register/o1');
@@ -161,6 +169,13 @@ describe('ekran rejestracji', () => {
       renderAt('/order-register/o1?theme=easter');
       await screen.findByRole('heading', { level: 1, name: 'Paczka' });
       expect(themeOf()).toBe('easter');
+    });
+
+    it('podgląd ?theme= z nieznanym kluczem zostawia motyw zamówienia', async () => {
+      mockFetch({ order: () => Response.json({ id: 'o1', name: 'Paczka', description: '', theme: 'christmas' }) });
+      renderAt('/order-register/o1?theme=bogus');
+      await screen.findByRole('heading', { level: 1, name: 'Paczka' });
+      expect(themeOf()).toBe('christmas');
     });
 
     it('podgląd ?theme= ignorowany poza dev', async () => {

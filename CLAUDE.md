@@ -27,7 +27,7 @@ Lokalnie: `nvm use` (Node 24). Runtime: tylko `react`, `react-dom`, `react-route
 - Stylowanie: własny CSS w `src/App.css`; Bootstrap 5 tylko jako reset i alerty. Font systemowy (bez Google Fonts). Teksty UI po polsku.
 - Motywy: klucze `default`, `christmas`, `easter`. Każdy ekran renderuje się przez `Page`, który przyjmuje motyw wyłącznie
   przez `resolveTheme(key)` (nieznana wartość, także `null`/`''`/`'__proto__'` → `default`). Kolory to zmienne CSS w blokach
-  `[data-theme="..."]` w `App.css`. Nowy motyw: wpis w `THEMES` (`themes.jsx`, z ozdobnikiem) + blok `[data-theme]` w `App.css`.
+  `[data-theme="..."]` w `App.css`. Nowy motyw: wpis w `THEMES` (`themes.jsx`; `label` i `Ornament` – komponent lub `null` = brak ozdobnika) + blok `[data-theme]` w `App.css`.
 - Źródło motywu: opcjonalne pole `theme` z `GET /order/{id}` (backend jeszcze go nie zwraca – brak pola = `default`).
   Parametr `?theme=` na rejestracji działa tylko w dev (podgląd), na stronie sukcesu zawsze (rejestracja przekierowuje z `?theme=<klucz>`).
 - Kontrakt backendu: `GET /order/{id}` dla nieistniejącego zamówienia zwraca 200 z `id: null` (nie 404) – obsługuje to loader;

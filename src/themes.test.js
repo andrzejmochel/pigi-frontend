@@ -14,7 +14,12 @@ describe('resolveTheme', () => {
     }
   });
 
-  it('rejestr ma etykiety', () => {
-    expect(Object.values(THEMES).map((t) => t.label)).toEqual(['Podstawowy', 'Boże Narodzenie', 'Wielkanoc']);
+  it('rejestr: wymagane klucze i poprawne wpisy', () => {
+    expect(Object.keys(THEMES)).toEqual(expect.arrayContaining(['default', 'christmas', 'easter']));
+    for (const t of Object.values(THEMES)) {
+      expect(typeof t.label).toBe('string');
+      expect(t.label).not.toBe('');
+      expect(t.Ornament === null || typeof t.Ornament === 'function').toBe(true);
+    }
   });
 });
