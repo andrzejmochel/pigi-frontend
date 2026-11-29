@@ -20,6 +20,8 @@ Zależności zablokowane w `package-lock.json` – instaluj przez `npm ci`, zmia
 Heroku, aplikacja `pigi-frontend`, stack heroku-24, buildpack `heroku/nodejs` (build `npm run build`, start `npm start`).
 Ręcznie: `git push https://git.heroku.com/pigi-frontend.git main` (brak remote'u `heroku` w repo; push na GitHuba nie deployuje).
 Zasady i plik deployu: główny `CLAUDE.md` i `deployments/`.
+`server.js` (Express) zastąpił 2024-11-29 stary buildpack dla CRA, który przestał działać na Heroku –
+nie usuwaj go bez zmiany sposobu hostingu. Brak `Procfile` → Heroku uruchamia `npm start`.
 
 ## Konwencje
 - Logikę asynchroniczną i wywołania API umieszczaj w sagach, nie w komponentach.
