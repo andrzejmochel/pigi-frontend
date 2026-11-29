@@ -1,6 +1,8 @@
 # pigi-frontend
 
-Aplikacja dla klientów. Create React App, React 17, Node 20.5.1 (patrz `engines`).
+Aplikacja dla klientów. Create React App, React 17, Node 22.x (patrz `engines`).
+Zależności zablokowane w `package-lock.json` – instaluj przez `npm ci`, zmiany wersji tylko świadomie (`npm install <pakiet>`).
+`typescript` jest przypięty do 4.x w devDependencies, bo CRA 5 nie przyjmuje nowszego (bez tego `npm ci` pada).
 
 ## Komendy
 - Dev: `npm run start-old` (react-scripts, port 3000)
@@ -14,10 +16,15 @@ Aplikacja dla klientów. Create React App, React 17, Node 20.5.1 (patrz `engines
 - `src/api/`: wywołania backendu (axios), `AuthService`
 - Routing: react-router 5 + connected-react-router
 
+## Deploy
+Heroku, aplikacja `pigi-frontend`, stack heroku-24, buildpack `heroku/nodejs` (build `npm run build`, start `npm start`).
+Ręcznie: `git push https://git.heroku.com/pigi-frontend.git main` (brak remote'u `heroku` w repo; push na GitHuba nie deployuje).
+Zasady i plik deployu: główny `CLAUDE.md` i `deployments/`.
+
 ## Konwencje
 - Logikę asynchroniczną i wywołania API umieszczaj w sagach, nie w komponentach.
 - Stylowanie: Bootstrap 5.
-- Adres backendu: TODO (skąd jest brany: zmienna REACT_APP_*, proxy, server.js?)
+- Adres backendu: `REACT_APP_API_URL` (`src/Url.js`), wkompilowany przy buildzie – zmiana wymaga nowego builda.
 - Zmienne `REACT_APP_*` są wkompilowywane przy buildzie, więc nigdy nie umieszczaj w nich sekretów.
 
 ## Znany dług techniczny (nie ruszaj bez prośby)
