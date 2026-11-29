@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { routes } from './routes.jsx';
+
+const ORDER = { id: 'o1', name: 'Paczka', description: '<b>Opis</b>' };
+
+function mockFetch({ order = () => Response.json(ORDER), registration = () => Response.json({ id: 'r1' }) } = {}) {
+  const fn = vi.fn(async (url, init) => {
+    if (init?.method === 'POST') return registration(url, init);
+    return order(url, init);
+  });
+  vi.stubGlobal('fetch', fn);
+  return fn;
+}
+
+function renderAt(path) {
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+}
+
+async function fillAndSubmit(user) {
+  await screen.findByRole('button', { name: 'Zarejestruj' });
+  await user.type(screen.getByLabelText('Nazwa'), 'Jan');
+  await user.type(screen.getByLabelText('Email'), 'jan@example.com');
+  await user.click(screen.getByRole('button', { name: 'Zarejestruj' }));
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('ekran rejestracji', () => {
+  it('pokazuje nazwę i opis zamówienia', async () => {
+    mockFetch();
+    renderAt('/order-register/o1');
+    expect(await screen.findByText("Zarejestruj się do zamówienia 'Paczka'")).toBeInTheDocument();
+    expect(screen.getByText('Opis', { selector: 'b' })).toBeInTheDocument();
+  });
+
+  it('brak opisu nie psuje strony', async () => {
+    mockFetch({ order: () => Response.json({ ...ORDER, description: null }) });
+    renderAt('/order-register/o1');
+    expect(await screen.findByText("Zarejestruj się do zamówienia 'Paczka'")).toBeInTheDocument();
+  });
+
+  describe('błędy pobrania', () => {
+    // react-router loguje błędy rzucone do errorElement – wyciszamy tylko tu
+    const silence = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    it('nieistniejące zamówienie (200, id null)', async () => {
+      silence();
+      mockFetch({ order: () => Response.json({ id: null, name: null, description: null }) });
+      renderAt('/order-register/o1');
+      expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Zarejestruj' })).not.toBeInTheDocument();
+    });
+
+    it('niepoprawne id (400)', async () => {
+      silence();
+      mockFetch({ order: () => new Response('', { status: 400 }) });
+      renderAt('/order-register/xyz');
+      expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
+    });
+
+    it('błąd sieci przy pobraniu', async () => {
+      silence();
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+      renderAt('/order-register/o1');
+      expect(
+        await screen.findByText('Nie udało się pobrać zamówienia. Sprawdź połączenie i odśwież stronę.'),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('rejestracja przechodzi na stronę sukcesu', async () => {
+    const fetchMock = mockFetch();
+    renderAt('/order-register/o1');
+    await fillAndSubmit(userEvent.setup());
+    expect(await screen.findByText('Rejestracja do zamówienia zakończyła się powodzeniem')).toBeInTheDocument();
+    expect(screen.getByText('r1', { selector: 'b' })).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
+    const body = JSON.parse(post[1].body);
+    expect(body).toMatchObject({ orderId: 'o1', name: 'Jan', email: 'jan@example.com' });
+    expect(body.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+
+  it('rejestracja 400 → komunikat, dane zostają', async () => {
+    mockFetch({ registration: () => new Response('', { status: 400 }) });
+    renderAt('/order-register/o1');
+    await fillAndSubmit(userEvent.setup());
+    expect(await screen.findByText('Wprowadzono niepoprawne dane')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nazwa')).toHaveValue('Jan');
+    expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
+  });
+
+  it('rejestracja: błąd sieci', async () => {
+    mockFetch({ registration: () => { throw new TypeError('Failed to fetch'); } });
+    renderAt('/order-register/o1');
+    await fillAndSubmit(userEvent.setup());
+    expect(await screen.findByText('Błąd zapisu, spróbuj ponownie')).toBeInTheDocument();
+  });
+
+  it('przycisk zablokowany w trakcie wysyłania', async () => {
+    mockFetch({ registration: () => new Promise(() => {}) });
+    renderAt('/order-register/o1');
+    await fillAndSubmit(userEvent.setup());
+    const button = await screen.findByRole('button', { name: 'Rejestruję…' });
+    expect(button).toBeDisabled();
+  });
+});
