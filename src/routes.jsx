@@ -1,6 +1,6 @@
 import Layout from './Layout.jsx';
 import Home from './Home.jsx';
-import OrderRegister, { OrderRegisterError, orderRegisterAction, orderRegisterLoader } from './OrderRegister.jsx';
+import OrderRegister, { OrderRegisterError, OrderRegisterLoading, orderRegisterAction, orderRegisterLoader } from './OrderRegister.jsx';
 import OrderRegisterSuccess from './OrderRegisterSuccess.jsx';
 
 export const routes = [
@@ -14,6 +14,7 @@ export const routes = [
         action: orderRegisterAction,
         element: <OrderRegister />,
         errorElement: <OrderRegisterError />,
+        hydrateFallbackElement: <OrderRegisterLoading />,
       },
       { path: 'order-register-success/:id', element: <OrderRegisterSuccess /> },
       { path: '*', element: <Home /> },

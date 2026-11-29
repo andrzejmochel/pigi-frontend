@@ -11,6 +11,9 @@
 # production
 /build
 
+# local scratch
+/.superpowers
+
 # misc
 .DS_Store
 .env.local

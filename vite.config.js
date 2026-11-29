@@ -6,6 +6,7 @@ export default defineConfig({
   envPrefix: ['VITE_', 'REACT_APP_'],
   build: { outDir: 'build' },
   test: {
+    include: ['src/**/*.test.{js,jsx}'],
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
   },

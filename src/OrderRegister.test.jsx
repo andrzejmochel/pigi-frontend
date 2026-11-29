@@ -87,11 +87,19 @@ describe('ekran rejestracji', () => {
     expect(body.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
   });
 
+  it('ładowanie zamówienia pokazuje komunikat', async () => {
+    mockFetch({ order: () => new Promise(() => {}) });
+    renderAt('/order-register/o1');
+    expect(await screen.findByText('Ładowanie zamówienia…')).toBeInTheDocument();
+    expect(screen.getByText('Pigi')).toBeInTheDocument();
+  });
+
   it('rejestracja 400 → komunikat, dane zostają', async () => {
-    mockFetch({ registration: () => new Response('', { status: 400 }) });
+    const fetchMock = mockFetch({ registration: () => new Response('', { status: 400 }) });
     renderAt('/order-register/o1');
     await fillAndSubmit(userEvent.setup());
     expect(await screen.findByText('Wprowadzono niepoprawne dane')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method !== 'POST')).toHaveLength(1);
     expect(screen.getByLabelText('Nazwa')).toHaveValue('Jan');
     expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
   });

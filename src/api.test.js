@@ -14,6 +14,21 @@ describe('api', () => {
     expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/order\/o1$/);
   });
 
+  it('getOrder koduje id w URL', async () => {
+    const fetchMock = vi.fn(async () => Response.json({}));
+    vi.stubGlobal('fetch', fetchMock);
+    await getOrder('a/../b?x=1');
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/order\/a%2F\.\.%2Fb%3Fx%3D1$/);
+  });
+
+  it('odpowiedź 2xx z niepoprawnym JSON → ApiError(0)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('not json', { status: 200 })));
+    const err = await getOrder('x').catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(0);
+    expect(err.cause).toBeDefined();
+  });
+
   it('getOrder: status błędu → ApiError ze statusem', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 400 })));
     const err = await getOrder('x').catch((e) => e);

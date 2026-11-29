@@ -11,8 +11,8 @@ Lokalnie: `nvm use` (Node 24). Runtime: tylko `react`, `react-dom`, `react-route
 - Lint: `npm run lint` (ESLint, flat config `eslint.config.js`)
 
 ## Struktura
-- `src/routes.jsx`: tablica tras (data router): `/order-register/:orderId`, `/order-register-success/:registrationId`, `/` i `*` (`Home.jsx`) w `Layout.jsx`
-- `src/OrderRegister.jsx`: formularz rejestracji (`loader` pobiera zamówienie, `action` wysyła rejestrację, `errorElement`)
+- `src/routes.jsx`: tablica tras (data router): `/order-register/:id`, `/order-register-success/:id`, `/` i `*` (`Home.jsx`) w `Layout.jsx`
+- `src/OrderRegister.jsx`: formularz rejestracji (`loader` pobiera zamówienie, `action` wysyła rejestrację, `errorElement`, `hydrateFallbackElement` z komunikatem ładowania)
 - `src/OrderRegisterSuccess.jsx`: strona sukcesu
 - `src/api.js`: jedyne miejsce z wywołaniami HTTP (fetch) i `ApiError`
 - `src/main.jsx`, `src/App.css`, `src/test/setup.js`: wejście, style, setup testów

@@ -28,6 +28,16 @@ export async function orderRegisterLoader({ params }) {
   return order;
 }
 
+export function OrderRegisterLoading() {
+  return (
+    <div className="auth-wrapper">
+      <div className="auth-inner">
+        <p>Ładowanie zamówienia…</p>
+      </div>
+    </div>
+  );
+}
+
 function registrationErrorText(status) {
   switch (status) {
     case 400:

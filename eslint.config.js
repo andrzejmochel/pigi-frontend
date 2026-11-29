@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['build', 'node_modules'] },
+  { ignores: ['build', 'node_modules', '.superpowers'] },
   js.configs.recommended,
   reactHooks.configs.flat.recommended,
   {
@@ -17,7 +17,7 @@ export default [
     },
     plugins: { 'react-refresh': reactRefresh },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^_' }],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
