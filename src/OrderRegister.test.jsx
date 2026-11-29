@@ -46,11 +46,13 @@ describe('ekran rejestracji', () => {
   });
 
   describe('błędy pobrania', () => {
-    // react-router loguje błędy rzucone do errorElement – wyciszamy tylko tu
-    const silence = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+    it('zamówienie 404 → nie istnieje', async () => {
+      mockFetch({ order: () => new Response('', { status: 404 }) });
+      renderAt('/order-register/o1');
+      expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
+    });
 
     it('nieistniejące zamówienie (200, id null)', async () => {
-      silence();
       mockFetch({ order: () => Response.json({ id: null, name: null, description: null }) });
       renderAt('/order-register/o1');
       expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
@@ -58,14 +60,13 @@ describe('ekran rejestracji', () => {
     });
 
     it('niepoprawne id (400)', async () => {
-      silence();
       mockFetch({ order: () => new Response('', { status: 400 }) });
       renderAt('/order-register/xyz');
       expect(await screen.findByText('Wskazane zamówienie nie istnieje')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Zarejestruj' })).not.toBeInTheDocument();
     });
 
     it('błąd sieci przy pobraniu', async () => {
-      silence();
       vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
       renderAt('/order-register/o1');
       expect(
@@ -92,6 +93,23 @@ describe('ekran rejestracji', () => {
     await fillAndSubmit(userEvent.setup());
     expect(await screen.findByText('Wprowadzono niepoprawne dane')).toBeInTheDocument();
     expect(screen.getByLabelText('Nazwa')).toHaveValue('Jan');
+    expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
+  });
+
+  it('rejestracja 404 → zamówienie już nie istnieje', async () => {
+    mockFetch({ registration: () => new Response('', { status: 404 }) });
+    renderAt('/order-register/o1');
+    await fillAndSubmit(userEvent.setup());
+    expect(await screen.findByText('Wskazane zamówienie już nie istnieje')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nazwa')).toHaveValue('Jan');
+    expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
+  });
+
+  it('rejestracja: odpowiedź bez id → błąd zapisu', async () => {
+    mockFetch({ registration: () => Response.json(null) });
+    renderAt('/order-register/o1');
+    await fillAndSubmit(userEvent.setup());
+    expect(await screen.findByText('Błąd zapisu, spróbuj ponownie')).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveValue('jan@example.com');
   });
 

@@ -50,10 +50,17 @@ export async function orderRegisterAction({ request, params }) {
       name,
       email,
     });
+    if (registration?.id == null) {
+      return data({ error: registrationErrorText(), values: { name, email } }, { status: 502 });
+    }
     return redirect('/order-register-success/' + registration.id);
   } catch (e) {
     if (e instanceof ApiError) {
-      return { error: registrationErrorText(e.status), values: { name, email } };
+      // status >= 400 – react-router nie odświeża loadera po takiej akcji
+      return data(
+        { error: registrationErrorText(e.status), values: { name, email } },
+        { status: e.status || 503 },
+      );
     }
     throw e;
   }
@@ -68,7 +75,7 @@ export default function OrderRegister() {
       <div className="auth-inner">
         <Form method="post">
           <h3>Zarejestruj się do zamówienia '{name}'</h3>
-          {typeof description === 'string' && description !== '' && <p>{parse(description)}</p>}
+          {typeof description === 'string' && description !== '' && <div>{parse(description)}</div>}
           <p>Poniższe dane będą przechowywane tylko w ramach zamówienia.</p>
           {actionData?.error && (
             <div className="alert alert-danger" role="alert">
