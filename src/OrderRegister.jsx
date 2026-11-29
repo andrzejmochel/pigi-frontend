@@ -10,6 +10,7 @@ import {
   useRouteError,
 } from 'react-router';
 import parse from 'html-react-parser';
+import Page from './Page.jsx';
 import { ApiError, getOrder, registerOrder } from './api.js';
 
 export async function orderRegisterLoader({ params }) {
@@ -30,11 +31,9 @@ export async function orderRegisterLoader({ params }) {
 
 export function OrderRegisterLoading() {
   return (
-    <div className="auth-wrapper">
-      <div className="auth-inner">
-        <p>Ładowanie zamówienia…</p>
-      </div>
-    </div>
+    <Page title="Rejestracja do zamówienia">
+      <p>Ładowanie zamówienia…</p>
+    </Page>
   );
 }
 
@@ -81,8 +80,8 @@ export default function OrderRegister() {
   const actionData = useActionData();
   const submitting = useNavigation().state === 'submitting';
   return (
-    <div className="auth-wrapper">
-      <div className="auth-inner">
+    <Page title={name}>
+      <div>
         <Form method="post">
           <h3>Zarejestruj się do zamówienia '{name}'</h3>
           {typeof description === 'string' && description !== '' && <div>{parse(description)}</div>}
@@ -120,7 +119,7 @@ export default function OrderRegister() {
           </button>
         </Form>
       </div>
-    </div>
+    </Page>
   );
 }
 
@@ -131,12 +130,10 @@ export function OrderRegisterError() {
       ? 'Wskazane zamówienie nie istnieje'
       : 'Nie udało się pobrać zamówienia. Sprawdź połączenie i odśwież stronę.';
   return (
-    <div className="auth-wrapper">
-      <div className="auth-inner">
-        <div className="alert alert-danger" role="alert">
-          {text}
-        </div>
+    <Page title="Rejestracja do zamówienia">
+      <div className="alert alert-danger" role="alert">
+        {text}
       </div>
-    </div>
+    </Page>
   );
 }

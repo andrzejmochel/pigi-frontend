@@ -14,11 +14,15 @@ describe('strona domowa', () => {
     renderAt('/');
     expect(screen.getByText(instrukcja)).toBeInTheDocument();
     expect(screen.getByText('Pigi')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Rejestracja do zamówienia');
+    expect(document.querySelector('.page').dataset.theme).toBe('default');
   });
 
   it('nieznana ścieżka pokazuje instrukcję', () => {
     renderAt('/cokolwiek/abc');
     expect(screen.getByText(instrukcja)).toBeInTheDocument();
     expect(screen.getByText('Pigi')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Rejestracja do zamówienia');
+    expect(document.querySelector('.page').dataset.theme).toBe('default');
   });
 });
