@@ -1,20 +1,20 @@
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
+import Page from './Page.jsx';
+import { resolveTheme } from './themes.jsx';
 
 export default function OrderRegisterSuccess() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const theme = resolveTheme(params.get('theme'));
   return (
-    <div className="auth-wrapper">
-      <div className="auth-inner">
-
-        <h3>Rejestracja do zamówienia zakończyła się powodzeniem </h3>
-        <p>Twój identyfikator to <b>{id}</b></p>
-
-        <p>Poniższe dane będą przechowywane tylko w ramach zamówienia.</p>
-        <p>Po zarejestrowaniu otrzymasz link do formularza google. Proszę nie zmieniać pola
-          "Identyfikator" </p>
-        <p>Każde zamówienie na ten sam identyfikator będzie interpretowana jako osobna paczka</p>
-
-      </div>
-    </div>
+    <Page theme={theme} title="Rejestracja zakończona" step={2}>
+      <p>Twój identyfikator: <b>{id}</b></p>
+      <p>
+        Otrzymasz link do formularza Google, w którym złożysz zamówienie.
+        Nie zmieniaj w nim pola „Identyfikator”.
+      </p>
+      <p>Każde zamówienie złożone z tym samym identyfikatorem traktujemy jako osobną paczkę.</p>
+      <p className="page-footer">Dane przechowujemy tylko na potrzeby tego zamówienia.</p>
+    </Page>
   );
 }
