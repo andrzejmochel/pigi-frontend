@@ -32,8 +32,16 @@ function formatDateTime(iso) {
   return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
+// Jak MailFormat.money w mailach: „1 234,50 zł” (spacje nierozdzielające). Kwoty przychodzą już zaokrąglone
+// do 2 miejsc przez backend; 'always' – grupowanie także dla 4 cyfr (pl-PL domyślnie grupuje od 5).
+const MONEY_FORMAT = new Intl.NumberFormat('pl-PL', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: 'always',
+});
+
 function formatMoney(value) {
-  return `${Number(value).toFixed(2).replace('.', ',')} zł`;
+  return `${MONEY_FORMAT.format(Number(value ?? 0))}\u00a0zł`;
 }
 
 function formatQuantity(quantity, unit) {
@@ -87,7 +95,10 @@ function PackageTable({ pkg, index }) {
 export default function OrderStatus() {
   const status = useLoaderData();
   return (
-    <Page theme={resolveTheme(status.theme)} title={`Twoje zamówienie: ${status.orderName ?? ''}`}>
+    <Page
+      theme={resolveTheme(status.theme)}
+      title={status.orderName?.trim() ? `Twoje zamówienie: ${status.orderName}` : 'Twoje zamówienie'}
+    >
       {status.registrationName && <p className="status-greeting">Rejestracja: {status.registrationName}</p>}
       {status.hasOrder ? (
         <>

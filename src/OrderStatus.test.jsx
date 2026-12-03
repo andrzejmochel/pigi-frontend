@@ -100,7 +100,7 @@ describe('strona statusu zamówienia', () => {
     const pkg = {
       name: 'Paczka X',
       orderTime: null,
-      parts: [{ code: 'Z', name: 'Dziwactwo', unit: 'szt', quantity: 1, price: null, cost: null, unknown: true }],
+      parts: [{ code: 'Z', name: 'Dziwactwo', unit: null, quantity: 1, price: null, cost: null, unknown: true }],
       packageCost: 0,
     };
     mockFetch(ok({ ...STATUS, packages: [pkg], productsCost: 0, hasUnknownProducts: true }));
@@ -108,7 +108,38 @@ describe('strona statusu zamówienia', () => {
     expect(
       await screen.findByText('Część produktów nie występuje w cenniku – suma może być niepełna.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Dziwactwo')).toBeInTheDocument();
+    const row = screen.getByText('Dziwactwo').closest('tr');
+    const cells = within(row).getAllByRole('cell');
+    expect(cells[1].textContent).toBe('1');
+    expect(row.textContent).not.toMatch(/null|undefined/);
+  });
+
+  it('kwoty jak w mailach: separator tysięcy i spacje nierozdzielające', async () => {
+    const pkg = {
+      name: 'Paczka D',
+      orderTime: null,
+      parts: [{ code: 'D', name: 'Duża', unit: 'kg', quantity: 1, price: 1234.5, cost: 1234.5, unknown: false }],
+      packageCost: 1234.5,
+    };
+    mockFetch(ok({ ...STATUS, packages: [pkg], productsCost: 12345.67 }));
+    renderAt();
+    const region = await screen.findByRole('region', { name: 'Paczka D' });
+    const cells = within(region).getAllByText('1 234,50 zł');
+    expect(cells).toHaveLength(3);
+    expect(cells[0].textContent).toBe('1\u00a0234,50\u00a0zł');
+    expect(screen.getByText('12 345,67 zł').textContent).toBe('12\u00a0345,67\u00a0zł');
+  });
+
+  it.each([
+    ['brak nazwy', undefined],
+    ['null', null],
+    ['pusta nazwa', ''],
+    ['same spacje', '  '],
+  ])('tytuł bez nazwy zamówienia (%s) – bez dwukropka', async (_, orderName) => {
+    mockFetch(ok({ ...STATUS, orderName }));
+    renderAt();
+    await screen.findByText('Otrzymaliśmy Twoje zamówienie');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Twoje zamówienie');
   });
 
   it('404 – nie znaleziono', async () => {
