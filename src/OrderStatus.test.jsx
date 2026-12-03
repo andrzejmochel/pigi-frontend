@@ -1,0 +1,145 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { routes } from './routes.jsx';
+
+const STATUS = {
+  orderId: 'o1',
+  orderName: 'Zamówienie świąteczne',
+  theme: 'default',
+  registrationName: 'Jan',
+  formLink: 'https://forms.example.com/x',
+  hasOrder: true,
+  lastEntryTime: '2026-12-01T10:05:00Z', // 11:05 w Warszawie
+  packages: [
+    {
+      name: 'Paczka A',
+      orderTime: '2026-12-01T10:05:00Z',
+      parts: [
+        { code: 'M1', name: 'Mąka', unit: 'kg', quantity: 2, price: 3.25, cost: 6.5, unknown: false },
+        { code: 'J1', name: 'Jajka', unit: 'szt', quantity: 1, price: 6, cost: 6, unknown: false },
+      ],
+      packageCost: 12.5,
+    },
+    {
+      name: 'Paczka B',
+      orderTime: '2026-12-01T10:05:00Z',
+      parts: [{ code: 'S1', name: 'Sól', unit: 'kg', quantity: 1.5, price: 2, cost: 3, unknown: false }],
+      packageCost: 3,
+    },
+  ],
+  productsCost: 15.5,
+  hasUnknownProducts: false,
+};
+
+function mockFetch(...responses) {
+  const queue = [...responses];
+  const fn = vi.fn(async () => {
+    const next = queue.length > 1 ? queue.shift() : queue[0];
+    return next();
+  });
+  vi.stubGlobal('fetch', fn);
+  return fn;
+}
+
+const ok = (body) => () => Response.json(body);
+const fail = (status) => () => new Response('', { status });
+
+function renderAt(path = '/order-status/r1') {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('strona statusu zamówienia', () => {
+  it('paczki z cenami', async () => {
+    const fetchFn = mockFetch(ok(STATUS));
+    renderAt();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Twoje zamówienie: Zamówienie świąteczne' }),
+    ).toBeInTheDocument();
+    expect(fetchFn.mock.calls[0][0]).toMatch(/\/order\/registrations\/r1\/status$/);
+    expect(screen.getByText('Otrzymaliśmy Twoje zamówienie')).toBeInTheDocument();
+    expect(screen.getByText('Ostatni wpis: 01.12.2026 11:05')).toBeInTheDocument();
+    expect(screen.getByText(/Jan/)).toBeInTheDocument();
+
+    const a = screen.getByRole('region', { name: 'Paczka A' });
+    expect(within(a).getByText('Mąka')).toBeInTheDocument();
+    expect(within(a).getByText('2 kg')).toBeInTheDocument();
+    expect(within(a).getByText('1 szt')).toBeInTheDocument();
+    expect(within(a).getByText('3,25 zł')).toBeInTheDocument();
+    expect(within(a).getAllByText('6,50 zł').length).toBeGreaterThan(0);
+    expect(within(a).getByText('12,50 zł')).toBeInTheDocument();
+    const b = screen.getByRole('region', { name: 'Paczka B' });
+    expect(within(b).getByText('1,5 kg')).toBeInTheDocument();
+    expect(screen.getByText('15,50 zł')).toBeInTheDocument();
+    expect(
+      screen.getByText('Ceny planowe – koszt rzeczywisty podamy po realizacji zamówienia.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/nie występuje w cenniku/)).not.toBeInTheDocument();
+  });
+
+  it('brak zamówienia – link do formularza', async () => {
+    mockFetch(ok({ ...STATUS, hasOrder: false, lastEntryTime: null, packages: [], productsCost: 0 }));
+    renderAt();
+    expect(await screen.findByText('Nie widzimy jeszcze Twojego zamówienia.')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Złóż zamówienie w formularzu' });
+    expect(link).toHaveAttribute('href', STATUS.formLink);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByText('Otrzymaliśmy Twoje zamówienie')).not.toBeInTheDocument();
+  });
+
+  it('nieznany produkt – dopisek', async () => {
+    const pkg = {
+      name: 'Paczka X',
+      orderTime: null,
+      parts: [{ code: 'Z', name: 'Dziwactwo', unit: 'szt', quantity: 1, price: null, cost: null, unknown: true }],
+      packageCost: 0,
+    };
+    mockFetch(ok({ ...STATUS, packages: [pkg], productsCost: 0, hasUnknownProducts: true }));
+    renderAt();
+    expect(
+      await screen.findByText('Część produktów nie występuje w cenniku – suma może być niepełna.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Dziwactwo')).toBeInTheDocument();
+  });
+
+  it('404 – nie znaleziono', async () => {
+    mockFetch(fail(404));
+    renderAt();
+    expect(await screen.findByText('Nie znaleziono rejestracji.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).not.toBeInTheDocument();
+  });
+
+  it('spróbuj ponownie', async () => {
+    const fetchFn = mockFetch(fail(503), ok(STATUS));
+    const user = userEvent.setup();
+    renderAt();
+    expect(
+      await screen.findByText('Nie udało się sprawdzić zamówienia – spróbuj za chwilę.'),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(await screen.findByRole('region', { name: 'Paczka A' })).toBeInTheDocument();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('motyw z odpowiedzi', async () => {
+    mockFetch(ok({ ...STATUS, theme: 'christmas' }));
+    const { container } = (renderAt(), { container: document.body });
+    await screen.findByRole('region', { name: 'Paczka A' });
+    expect(container.querySelector('[data-theme="christmas"]')).not.toBeNull();
+  });
+
+  it('ładowanie', async () => {
+    mockFetch(() => new Promise(() => {}));
+    renderAt();
+    expect(await screen.findByText('Ładowanie zamówienia…')).toBeInTheDocument();
+  });
+});

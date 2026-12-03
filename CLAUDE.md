@@ -11,10 +11,11 @@ Lokalnie: `nvm use` (Node 24). Runtime: tylko `react`, `react-dom`, `react-route
 - Lint: `npm run lint` (ESLint, flat config `eslint.config.js`)
 
 ## Struktura
-- `src/routes.jsx`: tablica tras (data router): `/order-register/:id`, `/order-register-success/:id`, `/` i `*` (`Home.jsx`)
+- `src/routes.jsx`: tablica tras (data router): `/order-register/:id`, `/order-register-success/:id`, `/order-status/:id`, `/` i `*` (`Home.jsx`)
 - `src/Page.jsx`: wspólny układ ekranu (`Page({ theme, title, step, children })`): pas z marką, ozdobnikiem, pigułkami kroków i `<h1>`, potem treść
 - `src/themes.jsx`: rejestr motywów `THEMES` i `resolveTheme(key)`
 - `src/OrderRegister.jsx`: formularz rejestracji (`loader` pobiera zamówienie, `action` wysyła rejestrację, `errorElement`, `hydrateFallbackElement` z komunikatem ładowania)
+- `src/OrderStatus.jsx`: publiczna strona „Twoje zamówienie” (status z arkusza; `GET /order/registrations/{id}/status` bez tokena; loader, `errorElement` z „Spróbuj ponownie” przy 503; motyw z odpowiedzi)
 - `src/OrderRegisterSuccess.jsx`: strona sukcesu (motyw z `?theme=`)
 - `src/api.js`: jedyne miejsce z wywołaniami HTTP (fetch) i `ApiError`
 - `src/main.jsx`, `src/App.css` (style i zmienne motywów), `src/test/setup.js`: wejście, style, setup testów

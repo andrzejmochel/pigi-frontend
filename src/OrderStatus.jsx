@@ -1,0 +1,140 @@
+/* eslint-disable react-refresh/only-export-components -- loader jest częścią trasy, nie komponentu */
+import { data, isRouteErrorResponse, useLoaderData, useRevalidator, useRouteError } from 'react-router';
+import Page from './Page.jsx';
+import { ApiError, getOrderStatus } from './api.js';
+import { resolveTheme } from './themes.jsx';
+
+export async function orderStatusLoader({ params }) {
+  try {
+    return await getOrderStatus(params.id);
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400)) {
+      throw data(null, { status: 404 });
+    }
+    throw data(null, { status: 503 });
+  }
+}
+
+const NOT_FOUND_TEXT = 'Nie znaleziono rejestracji.';
+const UNAVAILABLE_TEXT = 'Nie udało się sprawdzić zamówienia – spróbuj za chwilę.';
+const DATE_FORMAT = new Intl.DateTimeFormat('pl-PL', {
+  timeZone: 'Europe/Warsaw',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function formatDateTime(iso) {
+  const parts = Object.fromEntries(DATE_FORMAT.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
+}
+
+function formatMoney(value) {
+  return `${Number(value).toFixed(2).replace('.', ',')} zł`;
+}
+
+function formatQuantity(quantity, unit) {
+  const number = Number(quantity).toLocaleString('pl-PL', { maximumFractionDigits: 3, useGrouping: false });
+  return unit ? `${number} ${unit}` : number;
+}
+
+export function OrderStatusLoading() {
+  return (
+    <Page title="Twoje zamówienie">
+      <p>Ładowanie zamówienia…</p>
+    </Page>
+  );
+}
+
+function PackageTable({ pkg, index }) {
+  const headingId = `package-${index}`;
+  return (
+    <section className="status-package" aria-labelledby={headingId}>
+      <h2 id={headingId}>{pkg.name}</h2>
+      <table className="status-table">
+        <thead>
+          <tr>
+            <th scope="col">Produkt</th>
+            <th scope="col" className="num">Ilość</th>
+            <th scope="col" className="num">Cena</th>
+            <th scope="col" className="num">Koszt</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pkg.parts.map((part, i) => (
+            <tr key={`${part.code}-${i}`}>
+              <td>{part.name}</td>
+              <td className="num">{formatQuantity(part.quantity, part.unit)}</td>
+              <td className="num">{part.unknown || part.price == null ? '—' : formatMoney(part.price)}</td>
+              <td className="num">{part.unknown || part.cost == null ? '—' : formatMoney(part.cost)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colSpan={3}>Razem w paczce</th>
+            <td className="num">{formatMoney(pkg.packageCost)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  );
+}
+
+export default function OrderStatus() {
+  const status = useLoaderData();
+  return (
+    <Page theme={resolveTheme(status.theme)} title={`Twoje zamówienie: ${status.orderName ?? ''}`}>
+      {status.registrationName && <p className="status-greeting">Rejestracja: {status.registrationName}</p>}
+      {status.hasOrder ? (
+        <>
+          <p className="status-received">Otrzymaliśmy Twoje zamówienie</p>
+          {status.lastEntryTime && (
+            <p className="status-last-entry">Ostatni wpis: {formatDateTime(status.lastEntryTime)}</p>
+          )}
+          {status.packages.map((pkg, i) => (
+            <PackageTable key={`${pkg.name}-${i}`} pkg={pkg} index={i} />
+          ))}
+          <div className="status-total">
+            <span>Suma produktów</span>
+            <strong>{formatMoney(status.productsCost)}</strong>
+          </div>
+          <p className="status-note">Ceny planowe – koszt rzeczywisty podamy po realizacji zamówienia.</p>
+          {status.hasUnknownProducts && (
+            <p className="status-note">Część produktów nie występuje w cenniku – suma może być niepełna.</p>
+          )}
+        </>
+      ) : (
+        <>
+          <p>Nie widzimy jeszcze Twojego zamówienia.</p>
+          {status.formLink && (
+            <a className="btn-pigi" href={status.formLink} target="_blank" rel="noopener noreferrer">
+              Złóż zamówienie w formularzu
+            </a>
+          )}
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function OrderStatusError() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  return (
+    <Page title="Twoje zamówienie">
+      <div className="alert" role="alert">
+        {notFound ? NOT_FOUND_TEXT : UNAVAILABLE_TEXT}
+      </div>
+      {!notFound && (
+        <button type="button" className="btn-pigi" onClick={() => revalidate()} disabled={state === 'loading'}>
+          Spróbuj ponownie
+        </button>
+      )}
+    </Page>
+  );
+}

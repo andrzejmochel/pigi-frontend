@@ -230,3 +230,67 @@ body {
   color: #6b7280;
   text-align: center;
 }
+
+/* Status zamówienia */
+.status-greeting {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.status-received {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.status-package {
+  margin: 1.25rem 0;
+}
+
+.status-package h2 {
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.status-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.status-table th,
+.status-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  text-align: left;
+}
+
+.status-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.status-table tfoot th,
+.status-table tfoot td {
+  font-weight: 600;
+  text-align: right;
+}
+
+.status-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.1rem;
+  padding: 0.5rem;
+  border-top: 2px solid var(--accent);
+}
+
+.status-note {
+  font-size: 0.85rem;
+  opacity: 0.8;
+  margin: 0.25rem 0;
+}
+
+.page a.btn-pigi {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+}

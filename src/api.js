@@ -36,3 +36,7 @@ export function registerOrder(registration) {
     body: JSON.stringify(registration),
   });
 }
+
+export function getOrderStatus(registrationId) {
+  return request(`/order/registrations/${encodeURIComponent(registrationId)}/status`);
+}

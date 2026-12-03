@@ -1,5 +1,6 @@
 import Home from './Home.jsx';
 import OrderRegister, { OrderRegisterError, OrderRegisterLoading, orderRegisterAction, orderRegisterLoader } from './OrderRegister.jsx';
+import OrderStatus, { OrderStatusError, OrderStatusLoading, orderStatusLoader } from './OrderStatus.jsx';
 import OrderRegisterSuccess from './OrderRegisterSuccess.jsx';
 
 export const routes = [
@@ -13,5 +14,12 @@ export const routes = [
     hydrateFallbackElement: <OrderRegisterLoading />,
   },
   { path: 'order-register-success/:id', element: <OrderRegisterSuccess /> },
+  {
+    path: 'order-status/:id',
+    loader: orderStatusLoader,
+    element: <OrderStatus />,
+    errorElement: <OrderStatusError />,
+    hydrateFallbackElement: <OrderStatusLoading />,
+  },
   { path: '*', element: <Home /> },
 ];
