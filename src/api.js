@@ -40,3 +40,11 @@ export function registerOrder(registration) {
 export function getOrderStatus(registrationId) {
   return request(`/order/registrations/${encodeURIComponent(registrationId)}/status`);
 }
+
+export function getMailConfirmation(token) {
+  return request(`/order/confirmations/${encodeURIComponent(token)}`);
+}
+
+export function confirmMail(token) {
+  return request(`/order/confirmations/${encodeURIComponent(token)}`, { method: 'POST' });
+}

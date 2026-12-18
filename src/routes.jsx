@@ -1,4 +1,11 @@
 import Home from './Home.jsx';
+import MailConfirm, {
+  MailConfirmError,
+  MailConfirmLoading,
+  mailConfirmAction,
+  mailConfirmLoader,
+  mailConfirmShouldRevalidate,
+} from './MailConfirm.jsx';
 import OrderRegister, { OrderRegisterError, OrderRegisterLoading, orderRegisterAction, orderRegisterLoader } from './OrderRegister.jsx';
 import OrderStatus, { OrderStatusError, OrderStatusLoading, orderStatusLoader } from './OrderStatus.jsx';
 import OrderRegisterSuccess from './OrderRegisterSuccess.jsx';
@@ -20,6 +27,15 @@ export const routes = [
     element: <OrderStatus />,
     errorElement: <OrderStatusError />,
     hydrateFallbackElement: <OrderStatusLoading />,
+  },
+  {
+    path: 'mail-confirm/:token',
+    loader: mailConfirmLoader,
+    action: mailConfirmAction,
+    shouldRevalidate: mailConfirmShouldRevalidate,
+    element: <MailConfirm />,
+    errorElement: <MailConfirmError />,
+    hydrateFallbackElement: <MailConfirmLoading />,
   },
   { path: '*', element: <Home /> },
 ];
