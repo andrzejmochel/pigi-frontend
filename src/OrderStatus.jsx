@@ -92,6 +92,77 @@ function PackageTable({ pkg, index }) {
   );
 }
 
+function AmountRows({ cost }) {
+  return (
+    <>
+      <tr>
+        <th scope="row">Produkty (koszt rzeczywisty)</th>
+        <td className="num">{formatMoney(cost.productsCost)}</td>
+      </tr>
+      <tr>
+        <th scope="row">Transport</th>
+        <td className="num">{formatMoney(cost.transportCost)}</td>
+      </tr>
+      <tr>
+        <th scope="row">Torby</th>
+        <td className="num">{formatMoney(cost.bagsCost)}</td>
+      </tr>
+    </>
+  );
+}
+
+// koszty rzeczywiste z zapisanej płatności; podział jak w mailu „Do zapłaty”
+function Settlement({ settlement }) {
+  const { packages, total } = settlement;
+  return (
+    <section className="status-settlement" aria-labelledby="settlement">
+      <h2 id="settlement">Rozliczenie</h2>
+      {packages.map((pkg, i) => (
+        <table className="status-table" key={`${pkg.name}-${i}`} aria-label={`Rozliczenie: ${pkg.name}`}>
+          <caption>{pkg.name}</caption>
+          {pkg.total == null ? (
+            <tbody>
+              <tr>
+                <td>Koszt jeszcze niepodany</td>
+              </tr>
+            </tbody>
+          ) : (
+            <>
+              <tbody>
+                <AmountRows cost={pkg} />
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Razem za paczkę</th>
+                  <td className="num">{formatMoney(pkg.total)}</td>
+                </tr>
+              </tfoot>
+            </>
+          )}
+        </table>
+      ))}
+      {packages.length === 0 && (
+        <table className="status-table" aria-label="Rozliczenie całego zamówienia">
+          <tbody>
+            <AmountRows cost={settlement} />
+          </tbody>
+        </table>
+      )}
+      {total == null ? (
+        <p className="status-note">Nie wszystkie paczki mają już podany koszt – kwota do zapłaty pojawi się później.</p>
+      ) : (
+        <div className="status-total">
+          <span>Do zapłaty</span>
+          <strong>{formatMoney(total)}</strong>
+        </div>
+      )}
+      {packages.length > 1 && (
+        <p className="status-note">Koszt transportu jest podzielony według wagi paczek.</p>
+      )}
+    </section>
+  );
+}
+
 export default function OrderStatus() {
   const status = useLoaderData();
   return (
@@ -100,6 +171,7 @@ export default function OrderStatus() {
       title={status.orderName?.trim() ? `Twoje zamówienie: ${status.orderName}` : 'Twoje zamówienie'}
     >
       {status.registrationName && <p className="status-greeting">Rejestracja: {status.registrationName}</p>}
+      {status.settlement && <Settlement settlement={status.settlement} />}
       {status.hasOrder ? (
         <>
           <p className="status-received">Otrzymaliśmy Twoje zamówienie</p>
@@ -113,7 +185,11 @@ export default function OrderStatus() {
             <span>Suma produktów</span>
             <strong>{formatMoney(status.productsCost)}</strong>
           </div>
-          <p className="status-note">Ceny planowe – koszt rzeczywisty podamy po realizacji zamówienia.</p>
+          <p className="status-note">
+            {status.settlement
+              ? 'Ceny planowe z zamówienia – płatność według rozliczenia powyżej.'
+              : 'Ceny planowe – koszt rzeczywisty podamy po realizacji zamówienia.'}
+          </p>
           {status.hasUnknownProducts && (
             <p className="status-note">Część produktów nie występuje w cenniku – suma może być niepełna.</p>
           )}

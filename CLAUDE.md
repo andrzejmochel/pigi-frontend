@@ -15,7 +15,7 @@ Lokalnie: `nvm use` (Node 24). Runtime: tylko `react`, `react-dom`, `react-route
 - `src/Page.jsx`: wspólny układ ekranu (`Page({ theme, title, step, children })`): pas z marką, ozdobnikiem, pigułkami kroków i `<h1>`, potem treść
 - `src/themes.jsx`: rejestr motywów `THEMES` i `resolveTheme(key)`
 - `src/OrderRegister.jsx`: formularz rejestracji (`loader` pobiera zamówienie, `action` wysyła rejestrację, `errorElement`, `hydrateFallbackElement` z komunikatem ładowania)
-- `src/OrderStatus.jsx`: publiczna strona „Twoje zamówienie” (status z arkusza; `GET /order/registrations/{id}/status` bez tokena; loader, `errorElement` z „Spróbuj ponownie” przy 503; motyw z odpowiedzi)
+- `src/OrderStatus.jsx`: publiczna strona „Twoje zamówienie” (status z arkusza; `GET /order/registrations/{id}/status` bez tokena; loader, `errorElement` z „Spróbuj ponownie” przy 503; motyw z odpowiedzi; `settlement` = rozliczenie paczek po wpisaniu kosztów rzeczywistych)
 - `src/MailConfirm.jsx`: publiczne potwierdzenie otrzymania maila o kosztach (`/order/confirmations/{token}`: GET tylko czyta, potwierdza POST z przycisku – nie potwierdzać przy otwarciu, skanery poczty same otwierają linki)
 - `src/OrderRegisterSuccess.jsx`: strona sukcesu (motyw z `?theme=`)
 - `src/api.js`: jedyne miejsce z wywołaniami HTTP (fetch) i `ApiError`

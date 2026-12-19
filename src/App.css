@@ -283,6 +283,34 @@ body {
   border-top: 2px solid var(--accent);
 }
 
+.status-settlement {
+  margin: 1.25rem 0 2rem;
+}
+
+.status-settlement h2 {
+  font-size: 1.25rem;
+  color: var(--accent);
+}
+
+.status-settlement .status-table {
+  margin-bottom: 1rem;
+}
+
+.status-settlement caption {
+  caption-side: top;
+  padding: 0.35rem 0.5rem;
+  font-weight: 600;
+  color: inherit;
+}
+
+.status-settlement tbody th {
+  font-weight: 400;
+}
+
+.status-settlement .status-table tfoot th {
+  text-align: left;
+}
+
 .status-note {
   font-size: 0.85rem;
   opacity: 0.8;
