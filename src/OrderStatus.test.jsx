@@ -176,7 +176,9 @@ describe('strona statusu zamówienia', () => {
 });
 
 describe('rozliczenie po wpisaniu kosztów', () => {
-  const pkgCost = (name, productsCost, transportCost, bagsCost, total) => ({ name, productsCost, transportCost, bagsCost, total });
+  const pkgCost = (name, productsCost, transportCost, bagsCost, total) => ({
+    name, productsCost, transportCost, bagsCost, total, parts: [{ name: 'Szynka', quantity: 1.5, unit: 'kg' }],
+  });
   const SETTLEMENT = {
     packages: [pkgCost('Paczka A', 100, 7.5, 2, 109.5), pkgCost('Paczka B', 50.5, 2.5, 2, 55)],
     productsCost: 150.5,
@@ -185,40 +187,47 @@ describe('rozliczenie po wpisaniu kosztów', () => {
     total: 164.5,
   };
 
-  it('koszt każdej paczki i kwota do zapłaty', async () => {
+  it('każda paczka raz: zawartość i jej własny koszt, bez sum planowych', async () => {
     mockFetch(ok({ ...STATUS, settlement: SETTLEMENT }));
     renderAt();
-    const region = await screen.findByRole('region', { name: 'Rozliczenie' });
-    const a = within(region).getByRole('table', { name: 'Rozliczenie: Paczka A' });
+    const a = await screen.findByRole('region', { name: 'Paczka A' });
+    expect(within(a).getByRole('listitem')).toHaveTextContent('Szynka1,5 kg');
     expect(within(a).getAllByRole('cell').map((c) => c.textContent.replace(/\u00a0/g, ' '))).toEqual([
       '100,00 zł', '7,50 zł', '2,00 zł', '109,50 zł',
     ]);
-    expect(within(region).getByText('Do zapłaty').parentElement).toHaveTextContent('164,50 zł');
-    expect(screen.queryByText(/koszt rzeczywisty podamy po realizacji/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Paczka A', 'Paczka B']);
+    expect(screen.getByText('Do zapłaty').parentElement).toHaveTextContent('164,50 zł');
+    expect(screen.queryByText('Razem w paczce')).not.toBeInTheDocument();
+    expect(screen.queryByText('Suma produktów')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ceny planowe/)).not.toBeInTheDocument();
   });
 
-  it('paczka bez kosztu: bez kwoty do zapłaty', async () => {
+  it('paczka bez kosztu: pozostałe mają swój koszt, bez kwoty do zapłaty', async () => {
     mockFetch(ok({
       ...STATUS,
       settlement: { ...SETTLEMENT, packages: [SETTLEMENT.packages[0], pkgCost('Paczka B', null, 2.5, 2, null)], total: null },
     }));
     renderAt();
-    expect(await screen.findByText('Koszt jeszcze niepodany')).toBeInTheDocument();
+    const a = await screen.findByRole('region', { name: 'Paczka A' });
+    expect(within(a).getByText('109,50 zł')).toBeInTheDocument();
+    const b = screen.getByRole('region', { name: 'Paczka B' });
+    expect(within(b).getByText('Koszt tej paczki nie jest jeszcze podany.')).toBeInTheDocument();
     expect(screen.queryByText('Do zapłaty')).not.toBeInTheDocument();
   });
 
-  it('koszt tylko dla całości: samo podsumowanie', async () => {
+  it('koszt tylko dla całości: podsumowanie i zamówienie z cenami planowymi', async () => {
     mockFetch(ok({ ...STATUS, settlement: { ...SETTLEMENT, packages: [] } }));
     renderAt();
     const table = await screen.findByRole('table', { name: 'Rozliczenie całego zamówienia' });
     expect(within(table).getByText('150,50 zł')).toBeInTheDocument();
     expect(screen.getByText('Do zapłaty').parentElement).toHaveTextContent('164,50 zł');
+    expect(screen.getByText(/Ceny planowe z zamówienia/)).toBeInTheDocument();
   });
 
   it('bez kosztów rzeczywistych nie ma rozliczenia', async () => {
     mockFetch(ok({ ...STATUS, settlement: null }));
     renderAt();
     expect(await screen.findByText(/koszt rzeczywisty podamy po realizacji/)).toBeInTheDocument();
-    expect(screen.queryByText('Rozliczenie')).not.toBeInTheDocument();
+    expect(screen.queryByText('Do zapłaty')).not.toBeInTheDocument();
   });
 });

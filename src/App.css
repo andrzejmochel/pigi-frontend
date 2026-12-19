@@ -283,31 +283,30 @@ body {
   border-top: 2px solid var(--accent);
 }
 
-.status-settlement {
-  margin: 1.25rem 0 2rem;
+.status-contents {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.5rem 0.5rem;
+  font-size: 0.9rem;
 }
 
-.status-settlement h2 {
-  font-size: 1.25rem;
-  color: var(--accent);
+.status-contents li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.15rem 0;
+  opacity: 0.8;
 }
 
-.status-settlement .status-table {
-  margin-bottom: 1rem;
+.status-contents .num {
+  white-space: nowrap;
 }
 
-.status-settlement caption {
-  caption-side: top;
-  padding: 0.35rem 0.5rem;
-  font-weight: 600;
-  color: inherit;
-}
-
-.status-settlement tbody th {
+.status-settled tbody th {
   font-weight: 400;
 }
 
-.status-settlement .status-table tfoot th {
+.status-settled .status-table tfoot th {
   text-align: left;
 }
 
